@@ -8,23 +8,30 @@
   (or if the placeholders are unchanged), installs silently, masks the token
   in logs, and verifies the service afterward.
   After a successful interactive install you can choose to save the URL and
-  token into this script so they do not need to be typed again. A saved copy
-  contains credentials in plain text: use it only inside your organization,
-  protect it, and delete it from machines where it is not needed.
+  token into this script so they do not need to be typed again. Use -SetSaved
+  to add or update the saved values without installing, and -ClearSaved to
+  remove them. A saved copy contains credentials in plain text: use it only
+  inside your organization, protect it, and delete it from machines where it
+  is not needed.
 .PARAMETER Token
   Action1 installation token.
 .PARAMETER MsiUrl
   Agent MSI URL from the Action1 console (Agents > Install agent).
 .PARAMETER Force
   Reinstall even if an agent is already present.
+.PARAMETER SetSaved
+  Add or update the URL/token saved in this script, then exit (no install).
+  Leave a prompt blank to keep the current saved value.
 .PARAMETER ClearSaved
   Remove any saved URL/token from this script and restore the placeholders.
 .NOTES
-  Version: 2026120102 (YYYYMMDDNN, like a DNS serial)
+  Version: 2026120103 (YYYYMMDDNN, like a DNS serial)
 .EXAMPLE
   .\Install-Action1Agent.ps1
 .EXAMPLE
   .\Install-Action1Agent.ps1 -MsiUrl 'https://app.<region>.action1.com/agent/<id>/msi' -Token 'xxxx'
+.EXAMPLE
+  .\Install-Action1Agent.ps1 -SetSaved
 .EXAMPLE
   .\Install-Action1Agent.ps1 -ClearSaved
 #>
@@ -36,12 +43,13 @@ param(
     [string]$MsiUrl  = 'PASTE_MSI_URL_HERE',
     [string]$WorkDir = 'C:\ProgramData\Action1Install',
     [switch]$Force,
+    [switch]$SetSaved,
     [switch]$ClearSaved,
     [switch]$Elevated
 )
 
 $ErrorActionPreference = 'Stop'
-$ScriptVersion = '2026120102'
+$ScriptVersion = '2026120103'
 Write-Output "Install-Action1Agent.ps1 version $ScriptVersion"
 
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -114,6 +122,52 @@ if ($ClearSaved) {
     $text = Set-SavedNotice $text $false
     Set-Content -Path $scriptPath -Value $text -Encoding UTF8 -NoNewline
     Write-Output 'Saved URL/token removed from this script.'
+    Close-Prompt
+    exit 0
+}
+
+if ($SetSaved) {
+    if (-not $scriptPath) {
+        Write-Output 'ERROR: -SetSaved needs the script to be saved as a file.'
+        Close-Prompt
+        exit 1
+    }
+    $curUrl = $MsiUrl
+    $curTok = $Token
+    $haveUrl = $curUrl -notlike 'PASTE_*' -and -not [string]::IsNullOrWhiteSpace($curUrl)
+    $haveTok = $curTok -notlike 'PASTE_*' -and -not [string]::IsNullOrWhiteSpace($curTok)
+    $newUrl = $curUrl
+    $newTok = $curTok
+    if (-not $PSBoundParameters.ContainsKey('MsiUrl')) {
+        $hint = if ($haveUrl) { ' (blank = keep current)' } else { '' }
+        $in = Read-Host "Enter the Action1 agent MSI URL$hint"
+        if (-not [string]::IsNullOrWhiteSpace($in)) { $newUrl = $in.Trim() }
+    }
+    if (-not $PSBoundParameters.ContainsKey('Token')) {
+        $hint = if ($haveTok) { ' (blank = keep current)' } else { '' }
+        $in = ConvertTo-PlainText (Read-Host "Enter the Action1 installation token$hint" -AsSecureString)
+        if (-not [string]::IsNullOrWhiteSpace($in)) { $newTok = $in.Trim() }
+    }
+    if ($newUrl -like 'PASTE_*' -or [string]::IsNullOrWhiteSpace($newUrl) -or $newTok -like 'PASTE_*' -or [string]::IsNullOrWhiteSpace($newTok)) {
+        Write-Output 'ERROR: both a URL and a token are required. Nothing was saved.'
+        Close-Prompt
+        exit 2
+    }
+    if ($newUrl -notmatch '^https://') {
+        Write-Output 'ERROR: MSI URL must start with https://. Nothing was saved.'
+        Close-Prompt
+        exit 2
+    }
+    $text = Get-Content $scriptPath -Raw
+    $text = Set-ScriptDefault $text 'Token' $newTok
+    $text = Set-ScriptDefault $text 'MsiUrl' $newUrl
+    $text = Set-SavedNotice $text $true
+    Set-Content -Path $scriptPath -Value $text -Encoding UTF8 -NoNewline
+    $newTok = $null
+    Write-Output "Saved URL and token to $scriptPath"
+    Write-Output 'REMINDER: this script now contains your Action1 MSI URL and installation token in plain text.'
+    Write-Output 'Copy it to secure storage if you need it again, then delete it from this machine'
+    Write-Output '(or run it with -ClearSaved). Do not share it or commit it to a repo.'
     Close-Prompt
     exit 0
 }

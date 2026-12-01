@@ -42,18 +42,24 @@ powershell.exe -ExecutionPolicy Bypass -File .\Install-Action1Agent.ps1
 
 ## Saving the URL and token (optional)
 
-After a successful interactive install, the script asks whether to save the URL and token into the script file itself, so the next machine needs no typing. If you say yes:
+After a successful interactive install, the script asks whether to save the URL and token into the script file itself, so the next machine needs no typing. You can also manage the saved values directly, without installing anything:
 
-- The values are written in **plain text** into your local copy, and a warning banner is added near the top.
+```powershell
+.\Install-Action1Agent.ps1 -SetSaved     # add or update (blank = keep current value)
+.\Install-Action1Agent.ps1 -ClearSaved   # remove and restore placeholders
+```
+
+When values are saved:
+
+- They are written in **plain text** into your local copy, and a warning banner is added near the top.
 - Use that copy only inside your organization and protect it: restrict access, never commit it to a repo, never share it.
 - At the end of each run, the script reminds you to copy it to secure storage and delete it from the machine.
-- Run `.\Install-Action1Agent.ps1 -ClearSaved` to remove the saved values and restore the placeholders.
 
 The copy in this repository never contains credentials.
 
 ## Version
 
-The script prints its version on every run, as `YYYYMMDDNN` (like a DNS serial; NN is the revision for that day). Current: `2026120102`.
+The script prints its version on every run, as `YYYYMMDDNN` (like a DNS serial; NN is the revision for that day). Current: `2026120103`.
 
 ## Parameters
 
@@ -63,6 +69,7 @@ The script prints its version on every run, as `YYYYMMDDNN` (like a DNS serial; 
 | `-MsiUrl` | Agent MSI URL (prompted if missing) |
 | `-WorkDir` | Log/work folder (default `C:\ProgramData\Action1Install`) |
 | `-Force` | Reinstall even if an agent is present |
+| `-SetSaved` | Add or update the URL/token saved in the script, then exit (no install) |
 | `-ClearSaved` | Remove any saved URL/token from the script and exit |
 | `-Elevated` | Internal flag set when the script re-launches itself |
 
