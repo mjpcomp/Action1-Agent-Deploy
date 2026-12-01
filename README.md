@@ -53,6 +53,21 @@ After a successful interactive install, the script asks whether to save the URL 
 
 Saved values are **plain text** until you run `-Protect`. In either state a warning banner is added near the top of your local copy.
 
+### Organization / tenant name
+
+`-SetSaved`, `-Protect`, and the post-install save prompt ask for an optional organization/tenant name. It is stored in plain text (it is not a secret, and stays readable even on a protected copy), and when set, a prominent banner appears right after the version line on every run:
+
+```
+============================================================
+  THIS SCRIPT WILL INSTALL ACTION1 INTO THE FOLLOWING TENANT:
+
+   >>>   A C M E   C O R P   <<<
+
+============================================================
+```
+
+This helps tell several saved copies apart. The name also appears in the in-file warning banner and the run log. `-ClearSaved` removes it. To change it on a protected copy, run `-Unprotect`, then `-SetSaved`, then `-Protect`.
+
 ### Passphrase protection
 
 `-Protect` encrypts the URL and token with a passphrase you choose (8+ characters, entered twice) using AES-256 with a key derived through PBKDF2 (SHA-256, 200,000 iterations, random salt) and an integrity check. The script then holds one encrypted blob in place of the plain values. When a protected copy needs to install, it asks for the passphrase (3 tries). A machine that already has the agent never asks.
@@ -66,7 +81,7 @@ For any saved copy: use it only inside your organization, restrict access, never
 
 ## Version
 
-The script prints its version on every run, as `YYYYMMDDNN` (like a DNS serial; NN is the revision for that day). Current: `2026120104`.
+The script prints its version on every run, as `YYYYMMDDNN` (like a DNS serial; NN is the revision for that day). Current: `2026120105`.
 
 ## Parameters
 
@@ -74,13 +89,14 @@ The script prints its version on every run, as `YYYYMMDDNN` (like a DNS serial; 
 |---|---|
 | `-Token` | Installation token (prompted if missing) |
 | `-MsiUrl` | Agent MSI URL (prompted if missing) |
+| `-OrgName` | Organization/tenant name for the banner (saved by `-SetSaved` / `-Protect`) |
 | `-WorkDir` | Log/work folder (default `C:\ProgramData\Action1Install`) |
 | `-Force` | Reinstall even if an agent is present |
-| `-SetSaved` | Add or update the URL/token saved in the script (plain text), then exit |
+| `-SetSaved` | Add or update the URL/token/organization saved in the script (plain text), then exit |
 | `-Protect` | Encrypt the saved URL/token with a passphrase, then exit |
 | `-Unprotect` | Decrypt the protected URL/token back to plain text, then exit |
 | `-Passphrase` | Passphrase for unattended use (visible in process arguments) |
-| `-ClearSaved` | Remove any saved or protected URL/token from the script and exit |
+| `-ClearSaved` | Remove any saved or protected URL/token and the organization name, then exit |
 | `-Elevated` | Internal flag set when the script re-launches itself |
 
 ## Exit codes
