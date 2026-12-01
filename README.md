@@ -4,7 +4,7 @@ PowerShell script that silently installs the [Action1](https://www.action1.com/)
 
 ## Requirements
 
-- Windows 10 / Server 2016 or later, PowerShell 5.1+
+- Windows 10 / Server 2016 or later, PowerShell 5.1+ (.NET 4.7.2+ if you use `-Protect`)
 - Administrator rights (if not elevated, the script asks for elevation via UAC and re-launches itself)
 - Outbound HTTPS access to your Action1 console
 - An Action1 account, plus your **installation token** and **agent MSI URL** (Action1 console: Agents > Install agent)
@@ -45,21 +45,28 @@ powershell.exe -ExecutionPolicy Bypass -File .\Install-Action1Agent.ps1
 After a successful interactive install, the script asks whether to save the URL and token into the script file itself, so the next machine needs no typing. You can also manage the saved values directly, without installing anything:
 
 ```powershell
-.\Install-Action1Agent.ps1 -SetSaved     # add or update (blank = keep current value)
-.\Install-Action1Agent.ps1 -ClearSaved   # remove and restore placeholders
+.\Install-Action1Agent.ps1 -SetSaved     # add or update, plain text (blank = keep current value)
+.\Install-Action1Agent.ps1 -Protect      # encrypt the saved values with a passphrase
+.\Install-Action1Agent.ps1 -Unprotect    # decrypt back to plain text
+.\Install-Action1Agent.ps1 -ClearSaved   # remove everything and restore placeholders
 ```
 
-When values are saved:
+Saved values are **plain text** until you run `-Protect`. In either state a warning banner is added near the top of your local copy.
 
-- They are written in **plain text** into your local copy, and a warning banner is added near the top.
-- Use that copy only inside your organization and protect it: restrict access, never commit it to a repo, never share it.
-- At the end of each run, the script reminds you to copy it to secure storage and delete it from the machine.
+### Passphrase protection
 
-The copy in this repository never contains credentials.
+`-Protect` encrypts the URL and token with a passphrase you choose (8+ characters, entered twice) using AES-256 with a key derived through PBKDF2 (SHA-256, 200,000 iterations, random salt) and an integrity check. The script then holds one encrypted blob in place of the plain values. When a protected copy needs to install, it asks for the passphrase (3 tries). A machine that already has the agent never asks.
+
+- Share the passphrase separately from the script (for example by phone or a password manager).
+- A weak passphrase can be guessed offline by anyone who has the file. Use a long one.
+- `-Passphrase '<text>'` is available for unattended use, but it is visible in process arguments. Prefer the prompt.
+- `-SetSaved` refuses to run on a protected copy; run `-Unprotect` first.
+
+For any saved copy: use it only inside your organization, restrict access, never commit it to a repo or share it more widely than needed, and delete it from machines where it is not needed. The copy in this repository never contains credentials.
 
 ## Version
 
-The script prints its version on every run, as `YYYYMMDDNN` (like a DNS serial; NN is the revision for that day). Current: `2026120103`.
+The script prints its version on every run, as `YYYYMMDDNN` (like a DNS serial; NN is the revision for that day). Current: `2026120104`.
 
 ## Parameters
 
@@ -69,8 +76,11 @@ The script prints its version on every run, as `YYYYMMDDNN` (like a DNS serial; 
 | `-MsiUrl` | Agent MSI URL (prompted if missing) |
 | `-WorkDir` | Log/work folder (default `C:\ProgramData\Action1Install`) |
 | `-Force` | Reinstall even if an agent is present |
-| `-SetSaved` | Add or update the URL/token saved in the script, then exit (no install) |
-| `-ClearSaved` | Remove any saved URL/token from the script and exit |
+| `-SetSaved` | Add or update the URL/token saved in the script (plain text), then exit |
+| `-Protect` | Encrypt the saved URL/token with a passphrase, then exit |
+| `-Unprotect` | Decrypt the protected URL/token back to plain text, then exit |
+| `-Passphrase` | Passphrase for unattended use (visible in process arguments) |
+| `-ClearSaved` | Remove any saved or protected URL/token from the script and exit |
 | `-Elevated` | Internal flag set when the script re-launches itself |
 
 ## Exit codes
@@ -89,8 +99,8 @@ Written to `C:\ProgramData\Action1Install`: a run transcript and the MSI log, wi
 
 - Never commit your token or tenant-specific MSI URL to a repo.
 - Anyone holding the token can enroll machines into your tenant. Rotate it after large rollouts.
-- Passing the token as a parameter exposes it briefly to process listings. Prefer the prompt on shared machines.
-- A script with saved values is a credential. Treat it like a password.
+- Passing the token or passphrase as a parameter exposes it briefly to process listings. Prefer the prompts on shared machines.
+- A script with saved values is a credential, even when protected. Treat it like a password.
 - Review the script before running it in your environment.
 
 ## License
