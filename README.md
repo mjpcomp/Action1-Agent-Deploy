@@ -11,10 +11,10 @@ PowerShell script that silently installs the [Action1](https://www.action1.com/)
 
 ## Usage
 
-Download and run:
+Download and run (the `?cb=` query string bypasses the raw.githubusercontent.com cache so you always get the latest version):
 
 ```powershell
-Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/mjpcomp/Action1-Agent-Deploy/main/Install-Action1Agent.ps1' -OutFile .\Install-Action1Agent.ps1
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/mjpcomp/Action1-Agent-Deploy/main/Install-Action1Agent.ps1?cb=$(Get-Date -Format yyyyMMddHHmmss)" -OutFile .\Install-Action1Agent.ps1
 .\Install-Action1Agent.ps1
 ```
 
@@ -37,6 +37,10 @@ If not elevated, a UAC prompt appears and the script continues in a new elevated
 ```powershell
 powershell.exe -ExecutionPolicy Bypass -File .\Install-Action1Agent.ps1
 ```
+
+## Version
+
+The script prints its version on every run, as `YYYYMMDDNN` (like a DNS serial; NN is the revision for that day). Current: `2026120101`.
 
 ## Parameters
 

@@ -12,6 +12,8 @@
   Agent MSI URL from the Action1 console (Agents > Install agent).
 .PARAMETER Force
   Reinstall even if an agent is already present.
+.NOTES
+  Version: 2026120101 (YYYYMMDDNN, like a DNS serial)
 .EXAMPLE
   .\Install-Action1Agent.ps1
 .EXAMPLE
@@ -27,6 +29,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$ScriptVersion = '2026120101'
+Write-Output "Install-Action1Agent.ps1 version $ScriptVersion"
 
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $isAdmin) {
