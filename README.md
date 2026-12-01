@@ -1,6 +1,6 @@
 # Action1-Agent-Deploy
 
-PowerShell script that silently installs the [Action1](https://www.action1.com/) RMM agent on Windows endpoints. It skips machines that already have the agent, logs the run, and checks the service afterward.
+PowerShell script that silently installs the [Action1](https://www.action1.com/) RMM agent on Windows endpoints. It checks for an existing agent first, logs the run, and verifies the service afterward.
 
 ## Requirements
 
@@ -17,6 +17,8 @@ Download and run (the `?cb=` query string bypasses the raw.githubusercontent.com
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/mjpcomp/Action1-Agent-Deploy/main/Install-Action1Agent.ps1?cb=$(Get-Date -Format yyyyMMddHHmmss)" -OutFile .\Install-Action1Agent.ps1
 .\Install-Action1Agent.ps1
 ```
+
+The script checks whether the agent is already installed before asking for anything. If it is, the script exits.
 
 Interactive (prompts for the MSI URL and token; the token is hidden):
 
@@ -38,9 +40,20 @@ If not elevated, a UAC prompt appears and the script continues in a new elevated
 powershell.exe -ExecutionPolicy Bypass -File .\Install-Action1Agent.ps1
 ```
 
+## Saving the URL and token (optional)
+
+After a successful interactive install, the script asks whether to save the URL and token into the script file itself, so the next machine needs no typing. If you say yes:
+
+- The values are written in **plain text** into your local copy, and a warning banner is added near the top.
+- Use that copy only inside your organization and protect it: restrict access, never commit it to a repo, never share it.
+- At the end of each run, the script reminds you to copy it to secure storage and delete it from the machine.
+- Run `.\Install-Action1Agent.ps1 -ClearSaved` to remove the saved values and restore the placeholders.
+
+The copy in this repository never contains credentials.
+
 ## Version
 
-The script prints its version on every run, as `YYYYMMDDNN` (like a DNS serial; NN is the revision for that day). Current: `2026120101`.
+The script prints its version on every run, as `YYYYMMDDNN` (like a DNS serial; NN is the revision for that day). Current: `2026120102`.
 
 ## Parameters
 
@@ -50,6 +63,7 @@ The script prints its version on every run, as `YYYYMMDDNN` (like a DNS serial; 
 | `-MsiUrl` | Agent MSI URL (prompted if missing) |
 | `-WorkDir` | Log/work folder (default `C:\ProgramData\Action1Install`) |
 | `-Force` | Reinstall even if an agent is present |
+| `-ClearSaved` | Remove any saved URL/token from the script and exit |
 | `-Elevated` | Internal flag set when the script re-launches itself |
 
 ## Exit codes
@@ -69,6 +83,7 @@ Written to `C:\ProgramData\Action1Install`: a run transcript and the MSI log, wi
 - Never commit your token or tenant-specific MSI URL to a repo.
 - Anyone holding the token can enroll machines into your tenant. Rotate it after large rollouts.
 - Passing the token as a parameter exposes it briefly to process listings. Prefer the prompt on shared machines.
+- A script with saved values is a credential. Treat it like a password.
 - Review the script before running it in your environment.
 
 ## License
