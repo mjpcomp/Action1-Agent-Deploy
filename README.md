@@ -5,11 +5,18 @@ PowerShell script that silently installs the [Action1](https://www.action1.com/)
 ## Requirements
 
 - Windows 10 / Server 2016 or later, PowerShell 5.1+
-- Run as Administrator (or SYSTEM)
+- Administrator rights (if not elevated, the script asks for elevation via UAC and re-launches itself)
 - Outbound HTTPS access to your Action1 console
 - An Action1 account, plus your **installation token** and **agent MSI URL** (Action1 console: Agents > Install agent)
 
 ## Usage
+
+Download and run:
+
+```powershell
+Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/mjpcomp/Action1-Agent-Deploy/main/Install-Action1Agent.ps1' -OutFile .\Install-Action1Agent.ps1
+.\Install-Action1Agent.ps1
+```
 
 Interactive (prompts for the MSI URL and token; the token is hidden):
 
@@ -25,7 +32,7 @@ Non-interactive:
 
 If the token or URL still holds the `PASTE_*` placeholder, the script prompts for it.
 
-If the execution policy blocks it:
+If not elevated, a UAC prompt appears and the script continues in a new elevated window, which stays open until you press Enter. If the execution policy blocks the script:
 
 ```powershell
 powershell.exe -ExecutionPolicy Bypass -File .\Install-Action1Agent.ps1
@@ -39,10 +46,15 @@ powershell.exe -ExecutionPolicy Bypass -File .\Install-Action1Agent.ps1
 | `-MsiUrl` | Agent MSI URL (prompted if missing) |
 | `-WorkDir` | Log/work folder (default `C:\ProgramData\Action1Install`) |
 | `-Force` | Reinstall even if an agent is present |
+| `-Elevated` | Internal flag set when the script re-launches itself |
 
 ## Exit codes
 
-`0` success, `1` failure or service missing, `2` invalid input. MSI code `3010` (reboot pending) counts as success.
+`0` success, `1` failure, service missing, or elevation cancelled, `2` invalid input. MSI code `3010` (reboot pending) counts as success.
+
+## Detection
+
+An existing install is detected by the `A1Agent` service or any service with "Action1" in its display name.
 
 ## Logs
 
